@@ -1,0 +1,4 @@
+这里的朗读由开源语音模型 Kokoro-82M 合成（Apache License 2.0）。
+Speech synthesized with Kokoro-82M by hexgrad, Apache License 2.0.
+https://huggingface.co/hexgrad/Kokoro-82M
+一号 am_michael，二号 am_fenrir。
