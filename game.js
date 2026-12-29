@@ -499,9 +499,9 @@ async function pwaAll(quiet) {
   if (pwa.on || pwa.done) return; pwa.on = true; pwa.bad = false; const L = PWA.voice, was = () => { const m = $('#mv'); if (modal === 'off' && !(m && (m.value || m === document.activeElement))) render(); };
   try {
     await navigator.serviceWorker.ready; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    const c = await caches.open(PWA.cache), have = new Set((await c.keys()).map(q => q.url)), need = L.filter(f => !have.has(new URL(f, location.href).href)); pwa.all = L.length; pwa.n = L.length - need.length; was(); if (need.length && modal !== 'off') toast('声音开始装了，30 MB，先别关');
+    const c = await caches.open(PWA.cache), have = new Set((await c.keys()).map(q => q.url)), need = L.filter(f => !have.has(new URL(f, location.href).href)); pwa.all = L.length; pwa.n = L.length - need.length; was(); const fresh = need.length; if (fresh && !quiet && modal !== 'off') toast('声音开始装了，30 MB，先别关');
     await Promise.all([0, 1, 2, 3].map(async () => { for (let f; !pwa.bad && (f = need.shift());) { try { const x = await fetch(f, { cache: 'reload' }); if (!x.ok) throw 0; await c.put(f, x); pwa.n++; was(); } catch (e) { pwa.bad = true; } } }));
-    if (!pwa.bad) { pwa.done = true; if (!quiet) toast('声音全装好了，可以断网了'); }
+    if (!pwa.bad) { pwa.done = true; if (fresh) toast('声音全装好了，可以断网了'); }
   } catch (e) { pwa.bad = true; }
   pwa.on = false; was(); if (pwa.bad && !quiet && modal !== 'off') toast('声音没装完，去“离线玩”里接着装');
 }
