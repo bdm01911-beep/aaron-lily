@@ -66,17 +66,17 @@ const VKEY = 'after-blackout-voice2', CV = ['buttery', 'airy', 'glassy', 'rounde
 let voiceName = 'm'; try { voiceName = localStorage.getItem(VKEY) || 'm'; } catch (e) {}
 const SAMPLE = 'Good evening. The lights are on tonight.';
 
-/* 录音：voice/ 里每个 mp3 是几十段首尾相接，CLIPS[文字] = [文件, m 起点, m 长度, f 起点, f 长度] */
+/* 录音：voice/ 里每个 mp3 是几十段首尾相接，CLIPS[文字] = [文件, m 起点, m 长度, f 起点, f 长度]，后两个没有就是只录了一号 */
 const player = new Audio(), packs = {}; let endClip = null, recDead = false, unlocked = false;
 const SILENT = 'data:audio/mpeg;base64,//NkxAAAAANIAAAAAExBTUVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
 /* 手机浏览器只认手指点出来的播放：第一次点屏幕时先放一小段空白，之后同一个播放器就能随时响 */
 addEventListener('click', () => { if (unlocked || endClip) return; unlocked = true; player.src = SILENT; player.play().catch(e => { if (e && e.name === 'NotAllowedError') unlocked = false; }); }, true);
 const inl = f => { const e = document.getElementById('pk-' + f); if (!e) return null; const s = atob(e.textContent.trim()), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 const pack = f => packs[f] || (packs[f] = window.OFFLINE ? Promise.resolve(inl(f)) : fetch('voice/' + f + '.mp3').then(x => { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(x => { recDead = false; return x; }).catch(() => { delete packs[f]; recDead = true; return null; }));
-const recV = () => voiceName === 'f' ? 'f' : 'm', warm = t => { if (CLIPS[t] && !CV.includes(voiceName)) pack(recV() + '-' + CLIPS[t][0]); };
+const recV = () => voiceName === 'f' ? 'f' : 'm', vk = (v, c) => c.length > 3 ? v : 'm', warm = t => { if (CLIPS[t] && !CV.includes(voiceName)) pack(vk(recV(), CLIPS[t]) + '-' + CLIPS[t][0]); };
 async function playRec(lines, rate, me) {
   for (const l of lines) {
-    const v = (recV() === 'f') !== (l.who === 'b') ? 'f' : 'm', c = CLIPS[l.text], buf = await pack(v + '-' + c[0]);
+    const c = CLIPS[l.text], v = vk((recV() === 'f') !== (l.who === 'b') ? 'f' : 'm', c), buf = await pack(v + '-' + c[0]);
     if (!buf || me !== speakId) return false;
     const i = v === 'f' ? 3 : 1, url = URL.createObjectURL(new Blob([buf.slice(c[i], c[i] + c[i + 1])], { type: 'audio/mpeg' }));
     const ok = await new Promise(done => {
@@ -89,7 +89,7 @@ async function playRec(lines, rate, me) {
   }
   return me === speakId;
 }
-/* 没录过的（批改送的词、新拆的种子）才用设备声音，只挑美音，男声排前面 */
+/* 没录过的（批改送的词）才用设备声音，只挑美音，男声排前面 */
 const NICE = 'Evan Nathan Aaron Tom Andrew Brian Guy Alex David Mark Christopher Eric Roger Ava Samantha Allison Zoe Google'.split(' ');
 function usVoices() {
   const rank = v => { const i = NICE.findIndex(n => new RegExp('\\b' + n + '\\b', 'i').test(v.name)); return (i < 0 ? 60 : i) - (/premium|enhanced|natural|neural/i.test(v.name + v.voiceURI) ? 40 : 0); };
@@ -135,7 +135,7 @@ const dueWords = () => planted().filter(w => isDue(S.words[w])).sort((a, b) => S
 const ripe = () => planted().filter(w => S.words[w].s > 3).length;
 function unseen() {
   const rank = l => l === S.level ? 0 : l > S.level ? l - S.level : 3 + S.level - l;
-  return shuffle(Object.keys(WORDS).filter(w => !S.words[w])).sort((a, b) => rank(WORDS[a].lv) - rank(WORDS[b].lv));
+  return shuffle(Object.keys(WORDS).filter(w => !S.words[w])).sort((a, b) => rank(WORDS[a].lv) - rank(WORDS[b].lv) || !!WORDS[a].gloss - !!WORDS[b].gloss); /* 同级里有例句搭配的先发 */
 }
 const syn = {}; SYNONYMS.forEach(g => { const a = g.split(' '); a.forEach(w => { syn[w] = (syn[w] || []).concat(a); }); });
 const grams = zh => { const s = new Set(); zh.replace(/^\w+\. /, '').split(/[，、…]/).forEach(p => { p = p.replace(/[的地]$/, ''); for (let i = 0; i < p.length - 1; i++) s.add(p.slice(i, i + 2)); }); return s; };
@@ -513,27 +513,28 @@ function voiceV() {
   const row = (v, n) => `<button class="o ${voiceName === v ? 'ok' : ''}" data-a="voice" data-v="${v}" aria-pressed="${voiceName === v}">${n}</button>`;
   return box('声音', `<p>点一下就试听，绿的是正在用的。</p><h3>美音男声</h3><div class="ops">${row('m', '一号')}${row('f', '二号')}</div><h3>Claude 的声音</h3>${tts ? `<div class="ops">${CV.map((v, i) => row(v, '第' + '一二三四'[i] + '个')).join('')}</div><p class="note">这四个没写明男女和口音，听着喜欢就选。</p>` : '<p class="note">这会儿放不了。有些 App 和浏览器不支持，用上面两个就行。</p>'}<div class="row">${bt('sfx', S && S.sfx ? '音效开着，点一下关' : '音效关着，点一下开', 'lt')}</div>`, shut);
 }
-const FILES = () => [...new Set(Object.values(CLIPS).map(c => c[0]))]; let got = 0, getting = false, moveMsg = '';
-const packAll = async () => { if (getting) return; getting = true; got = 0; packBad = false; const v = [recV()], F = FILES().map(f => v + '-' + f).concat(RADIO.filter(r => Array.isArray(r.lines[0])).map(r => (recV() === 'm' ? 'f-' : 'm-') + r.id)); for (const f of F) { if (!CLIPS[SAMPLE] || !await pack(f)) break; got++; if (modal === 'off') render(); } getting = false; allIn = got === F.length; packBad = !allIn; if (modal === 'off') render(); };
+const FILES = () => [...new Set(Object.values(CLIPS).map(c => vk(recV(), c) + '-' + c[0]).concat(RADIO.concat(AIR).flatMap(r => r.lines).filter(l => l[0] === 'b' && Array.isArray(l) && CLIPS[l[1]]).map(l => (recV() === 'm' ? 'f-' : 'm-') + CLIPS[l[1]][0])))]; let got = 0, getting = false, moveMsg = '';
+const packAll = async () => { if (getting) return; getting = true; got = 0; packBad = false; const F = FILES(); for (const f of F) { if (!CLIPS[SAMPLE] || !await pack(f)) break; got++; if (modal === 'off') render(); } getting = false; allIn = got === F.length; packBad = !allIn; if (modal === 'off') render(); };
 let allIn = false, packBad = false;
 /* 能加到桌面的版本：声音一包包存进手机，存齐了关掉再开也不用网 */
 const atHome = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const mbOf = n => Math.max(1, Math.round(PWA.mb * n / PWA.voice.length));
 const pwa = { n: 0, all: 0, on: false, bad: false, done: false };
 async function pwaAll(quiet) {
   if (pwa.on || pwa.done) return; pwa.on = true; pwa.bad = false; const L = PWA.voice, was = () => { const m = $('#mv'); if (modal === 'off' && !(m && (m.value || m === document.activeElement))) render(); };
   try {
     await navigator.serviceWorker.ready; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    const c = await caches.open(PWA.cache), have = new Set((await c.keys()).map(q => q.url)), need = L.filter(f => !have.has(new URL(f, location.href).href)); pwa.all = L.length; pwa.n = L.length - need.length; was(); const fresh = need.length; if (fresh && !quiet && modal !== 'off') toast('声音开始装了，30 MB，先别关');
+    const c = await caches.open(PWA.cache), have = new Set((await c.keys()).map(q => q.url)), need = L.filter(f => !have.has(new URL(f, location.href).href)); pwa.all = L.length; pwa.n = L.length - need.length; was(); const fresh = need.length; if (fresh && !quiet && modal !== 'off') toast(`${have.size ? '新声音' : '声音'}开始装了，${mbOf(fresh)} MB，先别关`);
     await Promise.all([0, 1, 2, 3].map(async () => { for (let f; !pwa.bad && (f = need.shift());) { try { const x = await fetch(f, { cache: 'reload' }); if (!x.ok) throw 0; await c.put(f, x); pwa.n++; was(); } catch (e) { pwa.bad = true; } } }));
     if (!pwa.bad) { pwa.done = true; if (fresh) toast('声音全装好了，可以断网了'); }
   } catch (e) { pwa.bad = true; }
   pwa.on = false; was(); if (pwa.bad && !quiet && modal !== 'off') toast('声音没装完，去“离线玩”里接着装');
 }
-const pwaV = () => `${pwa.done ? '<p class="fb">原录音已装好。新增词汇和远征语音使用设备朗读。</p>' : pwa.on ? `<div class="bar"><i style="width:${pwa.all ? pwa.n / pwa.all * 100 : 0}%"></i></div><p class="note">在装，${pwa.n} / ${pwa.all}</p>` : ''}${atHome() ? `${pwa.done ? '<p>关掉再开也不用网。翻译和写信，对着标准答案自己打分。</p>' : `<p>声音一共 30 MB，最好连着 Wi-Fi 装，装的时候别切走。</p>${pwa.on ? '' : `${pwa.bad ? '<p class="lack">没装完，多半是网断了一下。再点一次接着装。</p>' : ''}<div class="row">${bt('getall', '把声音全装好', 'go')}</div>`}`}` : `<ul class="li"><li><b>第一步</b>苹果手机用 Safari 打开这一页，点分享按钮，选“添加到主屏幕”。安卓在浏览器菜单里找“添加到主屏幕”或“安装”。</li><li><b>第二步</b>从桌面的图标进来，声音会自己开始装。</li><li><b>第三步</b>等它说装好了，就能断网玩了。</li></ul>`}`;
+const pwaV = () => `${pwa.done ? '<p class="fb">声音全装好了，断网也能听。</p>' : pwa.on ? `<div class="bar"><i style="width:${pwa.all ? pwa.n / pwa.all * 100 : 0}%"></i></div><p class="note">在装，${pwa.n} / ${pwa.all}</p>` : ''}${atHome() ? `${pwa.done ? '<p>关掉再开也不用网。翻译和写信，对着标准答案自己打分。</p>' : `<p>声音一共 ${PWA.mb} MB，最好连着 Wi-Fi 装，装的时候别切走。</p>${pwa.on ? '' : `${pwa.bad ? '<p class="lack">没装完，多半是网断了一下。再点一次接着装。</p>' : ''}<div class="row">${bt('getall', '把声音全装好', 'go')}</div>`}`}` : `<ul class="li"><li><b>第一步</b>苹果手机用 Safari 打开这一页，点分享按钮，选“添加到主屏幕”。安卓在浏览器菜单里找“添加到主屏幕”或“安装”。</li><li><b>第二步</b>从桌面的图标进来，声音会自己开始装。</li><li><b>第三步</b>等它说装好了，就能断网玩了。</li></ul>`}`;
 if (window.PWA && atHome() && navigator.onLine !== false) setTimeout(() => pwaAll(false), 1500); else if (window.PWA && atHome()) setTimeout(() => pwaAll(true), 300);
 function offV() {
   const n = FILES().length || 1;
-  return box('离线玩', `${window.PWA ? pwaV() : window.OFFLINE ? '<p><b>这就是离线版，</b>题、答案和原有录音都在这里，没网照样玩。</p>' : `<p>有网的时候先把声音全装好。装完断网也能接着玩，翻译和写信改成对着标准答案自己打分。</p><p><b>别刷新、别关这一页，</b>关了要有网才能再打开。</p>${allIn ? '<p class="fb">原录音已装好。新增词汇和远征语音使用设备朗读。</p>' : getting ? `<div class="bar"><i style="width:${Math.min(100, got / n * 100)}%"></i></div><p class="note">在装，${got} / ${n}</p>` : `<div class="row">${bt('getall', '把声音全装好', 'go')}</div>${packBad ? '<p class="lack">没装完，多半是网断了一下。再点一次接着装。</p>' : ''}`}`}
+  return box('离线玩', `${window.PWA ? pwaV() : window.OFFLINE ? '<p><b>这就是离线版，</b>题、答案和原有录音都在这里，没网照样玩。</p>' : `<p>有网的时候先把声音全装好。装完断网也能接着玩，翻译和写信改成对着标准答案自己打分。</p><p><b>别刷新、别关这一页，</b>关了要有网才能再打开。</p>${allIn ? '<p class="fb">声音全装好了，断网也能听。</p>' : getting ? `<div class="bar"><i style="width:${Math.min(100, got / n * 100)}%"></i></div><p class="note">在装，${got} / ${n}</p>` : `<div class="row">${bt('getall', '把声音全装好', 'go')}</div>${packBad ? '<p class="lack">没装完，多半是网断了一下。再点一次接着装。</p>' : ''}`}`}
   ${canStore() ? '' : '<p class="lack">这个浏览器不让存进度，关掉就没了。走之前先把下面的进度抄走。</p>'}<h3>进度搬家</h3><p>${window.PWA ? '每个地方的进度是分开存的，桌面图标和浏览器也算两个。' : '网页版和离线版的进度是分开存的。'}在这边复制，到那边粘贴，就接上了。</p><div class="row">${bt('copy', '复制我的进度', 'lt')}</div><textarea id="mv" aria-label="粘贴进度" placeholder="把另一边复制的进度粘在这儿"></textarea><div class="row">${bt('paste', '用粘贴的进度', 'lt')}</div>${moveMsg ? `<p><b>${esc(moveMsg)}</b></p>` : ''}`, shut);
 }
 const canStore = () => { try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return true; } catch (e) { return false; } };
@@ -787,7 +788,7 @@ function atlas(){
  const d=trip(),mode=walks[d.mode],plan=d.plan;
  return box('山谷远征 · 650','<div class="chips">'+walks.map(([s,m],i)=>'<button data-a="walk" data-v="'+i+'" class="'+(i===d.mode?'on':'')+'">'+s+' '+m+' 分</button>').join('')+'</div><p>'+mode[2]+'</p>'+
  (plan?'<div class="fb"><p id="tripTime">'+planTime()+'</p><p>走过 '+plan.visits+' 站，随时收工。</p>'+bt('rest','今天到这里','lt')+'</div>':bt('depart','出发 · 轻计时','go'))+
- '<p class="note">不计时也可以直接选站。听读专项不扣体力，写译沿用村里的体力。新增播报调用设备英语语音。</p>'+
+ '<p class="note">不计时也可以直接选站。听读专项不扣体力，写译沿用村里的体力。</p>'+
  '<div class="atlas">'+locations.map(([k,n,s,img],i)=>'<button data-a="visit" data-v="'+k+'" class="stop '+(mode[3].includes(k)?'rec':'')+'">'+ART.tag('card',img)+'<b>'+n+'</b><small>'+s+'</small>'+(d.visited?.[k]?'<em>★</em>':'')+'</button>').join('')+'</div>'+
  '<div class="row">'+bt('record','能力手记','lt')+bt('beasts','怪物图鉴','lt')+bt('shelf','藏书','lt')+'</div>',shut)
 }
@@ -813,7 +814,7 @@ function startQuiz(kind,item,extra={}){
 const mono=(item)=>item.lines?script(item):paragraphs(item.text);
 function quizView(t){
  const it=t.item,done=t.st==='done';
- const heading=it.lines?(it.device?'设备朗读 · 情境变式':'村庄原声'):(it.src||'山谷练习');
+ const heading=it.lines?(it.device?'山谷播报 · 情境变式':'村庄原声'):(it.src||'山谷练习');
  if(it.lines&&!done&&t.st!=='ask')return box(it.title,'<p class="note">'+heading+' · 首遍作答才计入手记</p>'+RADIOSVG(t.st==='playing')+
  (t.st==='playing'?'<p>正在播……</p>':bt('play','听一遍','go')+bt('astext','改成阅读','lt'))+it.q.map(x=>'<p class="en">'+esc(x.ask)+'</p>').join(''),later);
  const end='<p class="gain">'+t.n+' / '+it.q.length+' · '+(t.clean?'独立首答':'专项练习')+'</p><p>'+esc(t.reward||'')+'</p>'+
